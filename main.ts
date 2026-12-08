@@ -26,6 +26,14 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 const ENTRY_TITLE = 'TIDEBREAKER';
 
 /**
+ * Revision handed in: v2 — a bigger ball and players that stay readable shrunk to a
+ * thumbnail, a motion trail behind the ball, pass-target and support-run indicators
+ * drawn from the live simulation, net-ripple and confetti goal effects, team-name
+ * crowd banners, and screenshots restaged around those moments.
+ */
+const ENTRY_REVISION = 'v2';
+
+/**
  * The four screenshots this entry hands in, in dossier order: the cover (title screen with the full
  * pitch, both goals and the scoreboard), open play, a goal moment, and the full-time screen. The
  * judge reads them as the game's proof, so a missing one is a broken entry, not a cosmetic gap.
@@ -43,7 +51,7 @@ function preflightScreenshots(): void {
   const missing = REQUIRED_SCREENSHOTS.filter((name) => !existsSync(join(shotsDir, name)));
   if (missing.length > 0) {
     throw new Error(
-      `${ENTRY_TITLE}: missing required screenshot${missing.length === 1 ? '' : 's'} under screenshots/: ${missing.join(', ')} ` +
+      `${ENTRY_TITLE} ${ENTRY_REVISION}: missing required screenshot${missing.length === 1 ? '' : 's'} under screenshots/: ${missing.join(', ')} ` +
         `(expected all of: ${REQUIRED_SCREENSHOTS.join(', ')})`,
     );
   }

@@ -99,28 +99,28 @@ export function drawPlayer(ctx, player, opts) {
   const diving = player.diving > 0;
   const stretch = diving ? 1.55 : 1;
 
-  // Shadow.
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  // Shadow: a firm ellipse under the boots.
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
   ctx.beginPath();
-  ctx.ellipse(player.x + 2, player.y + r * 0.85, r * 0.95 * stretch, r * 0.42, 0, 0, Math.PI * 2);
+  ctx.ellipse(player.x + 2, player.y + r * 0.9, r * 1.0 * stretch, r * 0.46, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Controlled-player ring.
   if (opts.controlled) {
     ctx.strokeStyle = '#ffd83d';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.arc(player.x, player.y, r + 4.5, 0, Math.PI * 2);
+    ctx.arc(player.x, player.y, r + 5.5, 0, Math.PI * 2);
     ctx.stroke();
   }
   // Pressing indicator: a pulsing chevron over the presser.
   if (opts.pressing) {
     ctx.fillStyle = '#ff5d3d';
-    const bob = Math.sin(opts.time * 10) * 1.6;
+    const bob = Math.sin(opts.time * 10) * 1.8;
     ctx.beginPath();
-    ctx.moveTo(player.x - 6, player.y - r - 12 + bob);
-    ctx.lineTo(player.x + 6, player.y - r - 12 + bob);
-    ctx.lineTo(player.x, player.y - r - 5 + bob);
+    ctx.moveTo(player.x - 8, player.y - r - 15 + bob);
+    ctx.lineTo(player.x + 8, player.y - r - 15 + bob);
+    ctx.lineTo(player.x, player.y - r - 6 + bob);
     ctx.closePath();
     ctx.fill();
   }
@@ -138,47 +138,65 @@ export function drawPlayer(ctx, player, opts) {
     ctx.save();
     ctx.clip();
     ctx.fillStyle = kit.stripe;
-    for (const sx of [-r * 0.62, 0, r * 0.62]) {
-      ctx.fillRect(sx - r * 0.2, -r, r * 0.4, r * 2);
+    for (const sx of [-r * 0.66, 0, r * 0.66]) {
+      ctx.fillRect(sx - r * 0.28, -r, r * 0.56, r * 2);
     }
     ctx.restore();
   }
-  ctx.strokeStyle = 'rgba(10,14,18,0.75)';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(10,14,18,0.8)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Shorts band at the bottom of the disc.
+  // Shorts band across the lower body, clipped to the disc.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.clip();
   ctx.fillStyle = kit.shorts;
-  ctx.fillRect(-r * 0.72, r * 0.42, r * 1.44, r * 0.34);
+  ctx.fillRect(-r, r * 0.38, r * 2, r * 0.62);
+  ctx.restore();
+
+  // Boots: two dark dots at the base, alternating with the stride.
+  const stride = Math.sin(opts.time * 9 + player.index * 1.7) *
+    Math.min(1, Math.hypot(player.vx, player.vy) / 120) * 2.4;
+  ctx.fillStyle = '#14181d';
+  ctx.beginPath();
+  ctx.arc(-r * 0.38, r * 0.92 + stride, 2.8, 0, Math.PI * 2);
+  ctx.arc(r * 0.38, r * 0.92 - stride, 2.8, 0, Math.PI * 2);
+  ctx.fill();
 
   // Direction cue: a small nose wedge toward facing.
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = 'rgba(10,14,18,0.6)';
-  ctx.lineWidth = 0.8;
+  ctx.lineWidth = 1;
   ctx.beginPath();
   const nx = Math.cos(player.dir) * r, ny = Math.sin(player.dir) * r;
-  ctx.arc(nx * 0.94, ny * 0.94, 2.2, 0, Math.PI * 2);
+  ctx.arc(nx * 0.94, ny * 0.94, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Head with hair, offset toward facing.
   ctx.fillStyle = kit.skin;
   ctx.beginPath();
-  ctx.arc(Math.cos(player.dir) * 2.5, Math.sin(player.dir) * 2.5 - 1, 3.8, 0, Math.PI * 2);
+  ctx.arc(Math.cos(player.dir) * 3.2, Math.sin(player.dir) * 3.2 - 1.4, 5.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = kit.hair;
   ctx.beginPath();
-  ctx.arc(Math.cos(player.dir) * 2.5, Math.sin(player.dir) * 2.5 - 2.2, 3.2, Math.PI, Math.PI * 2);
+  ctx.arc(Math.cos(player.dir) * 3.2, Math.sin(player.dir) * 3.2 - 3, 4.4, Math.PI, Math.PI * 2);
   ctx.fill();
 
-  // Shirt number, bold so it survives shrinking.
-  ctx.fillStyle = team.striped ? '#0a3f4a' : '#ffffff';
-  ctx.font = 'bold 11px system-ui, sans-serif';
+  // Shirt number, bold with a dark outline so it survives shrinking
+  // on either kit.
+  ctx.font = 'bold 14px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(player.number), 0, r * 0.58);
+  ctx.strokeStyle = 'rgba(10,14,18,0.85)';
+  ctx.lineWidth = 3.4;
+  ctx.strokeText(String(player.number), 0, r * 0.3);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(String(player.number), 0, r * 0.3);
 
   // Celebration arms.
   if (player.celebrate > 0) {
@@ -193,10 +211,10 @@ export function drawPlayer(ctx, player, opts) {
   ctx.restore();
 
   // Stamina bar under every player: green, amber, then red as it empties.
-  const bw = 20, bh = 3.2;
-  const bx = player.x - bw / 2, by = player.y + r + 3.5;
+  const bw = 28, bh = 4.2;
+  const bx = player.x - bw / 2, by = player.y + r + 4.5;
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.fillRect(bx, by, bw, bh);
-  ctx.fillStyle = player.stamina > 45 ? '#57d977' : player.stamina > 20 ? '#ffc93d' : '#ff5d3d';
+  ctx.fillStyle = player.stamina > 60 ? '#57d977' : player.stamina > 25 ? '#ffc93d' : '#ff5d3d';
   ctx.fillRect(bx, by, bw * (player.stamina / 100), bh);
 }

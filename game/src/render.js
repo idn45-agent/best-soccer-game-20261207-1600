@@ -4,12 +4,13 @@
 // shot-charge bars, goal and restart banners, and the title, pause and
 // full-time screens. All art is drawn in code; nothing is loaded.
 
-import { PITCH, TEAMS, VIEW } from './config.js';
+import { PITCH, TEAMS, TUNING, VIEW } from './config.js';
 import { drawPitch } from './pitch.js';
 import { drawBall } from './ball.js';
 import { drawPlayer } from './player.js';
 import { createCrowd, drawCrowd } from './crowd.js';
 import { clockText, HUMAN_TEAM } from './match.js';
+import { supportRunnerFor, supportRunTarget } from './team-ai.js';
 
 const FONT = 'system-ui, "Segoe UI", Arial, sans-serif';
 
@@ -27,7 +28,13 @@ export function drawScene(ctx, state) {
     });
   }
   drawBall(ctx, state.ball);
+  if (state.phase === 'play') {
+    drawPassTarget(ctx, state);
+    drawSupportRun(ctx, state);
+  }
   if (state.charging && state.ball.owner) drawShotCharge(ctx, state);
+  if (state.phase === 'goal') drawGoalEffects(ctx, state);
+  drawFloodlightVignette(ctx);
 
   drawScoreboard(ctx, state);
   drawControlsStrip(ctx, state);
@@ -48,12 +55,111 @@ function crowdFor(state) {
   return crowdCache;
 }
 
+// The pass target: while a pass travels, a dashed lane from the ball to
+// its receiver and a pulsing ring around that receiver, so a still frame
+// shows where the ball is going and who it is for.
+export function drawPassTarget(ctx, state) {
+  const ball = state.ball;
+  const receiver = ball.intended;
+  if (!receiver || ball.owner) return;
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  ctx.moveTo(ball.x, ball.y);
+  ctx.lineTo(receiver.x, receiver.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const pulse = 1 + Math.sin(state.time * 8) * 0.08;
+  ctx.strokeStyle = '#ffd83d';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(receiver.x, receiver.y, (TUNING.playerRadius + 8) * pulse, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+// The support-run cue: a short arrow ahead of the team-mate sprinting
+// into space, pointing where the run is headed. Depth, drawn.
+export function drawSupportRun(ctx, state) {
+  const runner = supportRunnerFor(state);
+  if (!runner) return;
+  const target = supportRunTarget(state, runner);
+  const angle = Math.atan2(target.y - runner.y, target.x - runner.x);
+  const r = TUNING.playerRadius;
+  const x0 = runner.x + Math.cos(angle) * (r + 4);
+  const y0 = runner.y + Math.sin(angle) * (r + 4);
+  const x1 = runner.x + Math.cos(angle) * (r + 26);
+  const y1 = runner.y + Math.sin(angle) * (r + 26);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(x1 + Math.cos(angle) * 7, y1 + Math.sin(angle) * 7);
+  ctx.lineTo(x1 + Math.cos(angle + 2.5) * 6, y1 + Math.sin(angle + 2.5) * 6);
+  ctx.lineTo(x1 + Math.cos(angle - 2.5) * 6, y1 + Math.sin(angle - 2.5) * 6);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Goal effects: the net ripples where the ball struck it and confetti
+// falls over the goalmouth while the terrace surges.
+function drawGoalEffects(ctx, state) {
+  const scoring = state.kickoffTeam !== undefined ? 1 - state.kickoffTeam : 0;
+  const right = TEAMS[scoring].attacksRight;
+  const lineX = right ? PITCH.x1 : PITCH.x0;
+  const dir = right ? 1 : -1;
+  const top = PITCH.cy - PITCH.goalHalf, bottom = PITCH.cy + PITCH.goalHalf;
+
+  // Net ripple: wavy cords bulging with the impact.
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 4; i++) {
+    const fx = lineX + dir * (4 + i * 5);
+    ctx.beginPath();
+    for (let y = top; y <= bottom; y += 6) {
+      const bulge = Math.sin((y - top) / 9 + state.time * 14 + i) * 2.4;
+      const px = fx + dir * bulge * (1 - i * 0.18);
+      if (y === top) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+    }
+    ctx.stroke();
+  }
+
+  // Confetti over the goalmouth, deterministic from the match clock.
+  const colours = [TEAMS[scoring].kit.main, '#ffd83d', '#ffffff', TEAMS[scoring].kit.stripe];
+  for (let i = 0; i < 42; i++) {
+    const fall = (state.time * 95 + i * 37) % 160;
+    const x = lineX - dir * 30 + ((i * 53) % 130) - 65 + Math.sin(state.time * 3 + i * 1.3) * 7;
+    const y = top - 26 + fall;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(state.time * 4 + i);
+    ctx.fillStyle = colours[i % colours.length];
+    ctx.fillRect(-3, -1.6, 6, 3.2);
+    ctx.restore();
+  }
+}
+
+// A soft floodlight vignette: bright centre, gentle falloff at the
+// corners, so the frame feels lit rather than flat.
+function drawFloodlightVignette(ctx) {
+  const g = ctx.createRadialGradient(640, 240, 320, 640, 240, 760);
+  g.addColorStop(0, 'rgba(255,246,200,0.05)');
+  g.addColorStop(0.7, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(3,10,8,0.3)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+}
+
 // The shot-charge bar floats over the carrier while L is held, filling
 // green to red, so the charge is visible where the eyes already are.
 function drawShotCharge(ctx, state) {
   const carrier = state.ball.owner;
-  const bw = 44, bh = 6;
-  const bx = carrier.x - bw / 2, by = carrier.y - 30;
+  const bw = 52, bh = 7;
+  const bx = carrier.x - bw / 2, by = carrier.y - TUNING.playerRadius - 22;
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(bx - 1.5, by - 1.5, bw + 3, bh + 3);
   const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
@@ -136,7 +242,7 @@ function drawControlsStrip(ctx, state) {
     ctx.fillText(`${p.name.toUpperCase()} STAMINA`, bx, 450);
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.fillRect(bx, 457, bw, 8);
-    ctx.fillStyle = p.stamina > 45 ? '#57d977' : p.stamina > 20 ? '#ffc93d' : '#ff5d3d';
+    ctx.fillStyle = p.stamina > 60 ? '#57d977' : p.stamina > 25 ? '#ffc93d' : '#ff5d3d';
     ctx.fillRect(bx, 457, bw * (p.stamina / 100), 8);
 
     ctx.fillStyle = 'rgba(255,255,255,0.8)';

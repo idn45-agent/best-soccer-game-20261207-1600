@@ -39,37 +39,50 @@ function setScore(state, a, b, clockMinutes, scorers) {
   state.banner = null;
 }
 
-// 1-cover: a live Tidepool attack at 63:24, Kado driving at the Emberfall
-// box with Holt pressing him, Rill offering the cutback, both goals, both
-// teams, ball and scoreboard all in frame.
+// 1-cover: a live Tidepool attack at 63:24 in the final third — Kado
+// sprinting at the Emberfall box with the ball trailing at his boots,
+// Holt closing to press, Vex and Maro converging, Rill on the support
+// run, the shot charge building over the carrier. The human's sprint
+// input is held through the setup ticks so the motion is the game's own.
 function shotCover(state) {
   const [tovo, marn, sef, rill, kado] = state.teams[0].players;
   const [dunn, holt, maro, vex, brask] = state.teams[1].players;
   setScore(state, 2, 1, 63.4, [
     { teamId: 0, name: 'Kado', minute: 23 },
     { teamId: 0, name: 'Rill', minute: 57 },
-    { teamId: 1, name: 'Brask', minute: 64 - 3 },
+    { teamId: 1, name: 'Brask', minute: 61 },
   ]);
   place(tovo, 96, 238, 96);
   place(marn, 512, 176, 74);
-  place(sef, 540, 318, 81);
-  place(rill, 748, 318, 66);
-  place(kado, 898, 204, 58, 0.12);
+  place(sef, 560, 322, 81);
+  place(rill, 792, 306, 66);
+  place(kado, 862, 210, 62, 0.1);
   place(dunn, 1196, 232, 93, Math.PI);
-  place(holt, 966, 258, 61, Math.PI);
-  place(maro, 1052, 164, 77, Math.PI);
-  place(vex, 828, 308, 69, Math.PI);
-  place(brask, 692, 196, 84, Math.PI);
-  state.ball.x = 911; state.ball.y = 206;
+  place(holt, 978, 252, 61, Math.PI);
+  place(maro, 1044, 168, 77, Math.PI);
+  place(vex, 836, 288, 69, Math.PI);
+  place(brask, 700, 192, 84, Math.PI);
+  state.ball.x = 881; state.ball.y = 212;
   state.ball.owner = kado;
   state.ball.lastTouch = 0;
   state.controlled = kado;
-  step(state, 8);
+  const input = stubInput();
+  input.keys.add('ArrowRight');
+  input.keys.add('ShiftLeft');
+  for (let i = 0; i < 12; i++) {
+    stepMatch(state, input, 1 / 60);
+    state.events.length = 0;
+  }
+  // Freeze mid-charge: stamina part-drained, shot power building.
+  kado.stamina = 55;
+  state.charging = true;
+  state.shotCharge = 0.6;
+  state.pressingPlayer = holt;
 }
 
-// 2-play: build-up play at 38:10 — Rill's pass gliding across the turf
-// toward Kado, Vex pressing the passing lane, stamina bars part-drained
-// from the sprinting that made the space.
+// 2-play: a through pass at 38:10 — Rill's ball gliding into the space
+// ahead of Kado, the pass-target ring on the receiver, Vex pressing the
+// passer, Rill's stamina part-drained from the sprint that made the lane.
 function shotPlay(state) {
   const [tovo, marn, sef, rill, kado] = state.teams[0].players;
   const [dunn, holt, maro, vex, brask] = state.teams[1].players;
@@ -79,23 +92,25 @@ function shotPlay(state) {
   ]);
   place(tovo, 92, 244, 97);
   place(marn, 388, 300, 72);
-  place(sef, 420, 158, 79);
-  place(rill, 668, 298, 54, -0.4);
-  place(kado, 905, 232, 63, 0);
+  place(sef, 430, 156, 79);
+  place(rill, 668, 298, 55, -0.35);
+  place(kado, 908, 230, 63, 0);
   place(dunn, 1194, 240, 95, Math.PI);
-  place(holt, 1010, 300, 68, Math.PI);
-  place(maro, 990, 158, 74, Math.PI);
-  place(vex, 838, 302, 44, Math.PI);
+  place(holt, 1012, 302, 68, Math.PI);
+  place(maro, 992, 156, 74, Math.PI);
+  place(vex, 708, 264, 44, Math.PI);
   place(brask, 560, 196, 82, Math.PI);
   const ball = state.ball;
-  ball.x = 762; ball.y = 272;
-  ball.vx = 430; ball.vy = -118;
+  ball.x = 738; ball.y = 284;
+  ball.vx = 455; ball.vy = -96;
   ball.z = 0; ball.vz = 0;
   ball.owner = null;
   ball.intended = kado;
   ball.lastTouch = 0;
   state.controlled = kado;
-  step(state, 7);
+  step(state, 6);
+  rill.stamina = 55;
+  state.pressingPlayer = vex;
 }
 
 // 3-goal: Kado's shot crossing the line at 81 minutes — ball in the net,
@@ -121,9 +136,9 @@ function shotGoal(state) {
   place(vex, 880, 205, 62, Math.PI);
   place(brask, 640, 240, 80, Math.PI);
   const ball = state.ball;
-  ball.x = 1208; ball.y = 224;
-  ball.vx = 640; ball.vy = -42;
-  ball.z = 16; ball.vz = 40;
+  ball.x = 1204; ball.y = 226;
+  ball.vx = 660; ball.vy = -40;
+  ball.z = 26; ball.vz = 60;
   ball.owner = null;
   ball.lastTouch = 0;
   state.lastShooter = kado;

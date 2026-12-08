@@ -64,6 +64,7 @@ export function resetToKickoff(state, kickoffTeamId) {
   ball.x = PITCH.cx; ball.y = PITCH.cy;
   ball.vx = 0; ball.vy = 0; ball.z = 0; ball.vz = 0;
   ball.intended = null;
+  ball.trail = [];
   // The kickoff team's midfielder stands over the ball at the centre spot.
   const taker = state.teams[kickoffTeamId].players[3];
   taker.x = PITCH.cx - (TEAMS[kickoffTeamId].attacksRight ? 12 : -12);
@@ -222,7 +223,7 @@ function resolvePossession(state) {
     const gk = team.players[0];
     const towardGoal = TEAMS[team.info.id].attacksRight ? ball.vx < -140 : ball.vx > 140;
     if (towardGoal && ball.z < PITCH.barHeight &&
-        dist(gk.x, gk.y, ball.x, ball.y) < 17) {
+        dist(gk.x, gk.y, ball.x, ball.y) < 21) {
       goalkeeperSave(state, gk);
       return;
     }

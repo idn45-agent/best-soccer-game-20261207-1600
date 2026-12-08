@@ -86,9 +86,9 @@ export const TUNING = {
   staminaDrain: 24,        // per second of sprinting
   staminaRegen: 9,         // per second otherwise
   tiredFactor: 0.58,       // speed multiplier on an empty tank
-  playerRadius: 12.5,
-  controlRadius: 13,       // a loose ball this close can be collected
-  tackleRange: 19,
+  playerRadius: 17,
+  controlRadius: 17,       // a loose ball this close can be collected
+  tackleRange: 25,
   passMinSpeed: 300,
   passMaxSpeed: 560,
   shotMinSpeed: 470,
@@ -97,5 +97,5 @@ export const TUNING = {
   ballFriction: 0.85,      // exponential decay per second on the ground
   ballAirFriction: 0.18,
   ballGravity: 620,        // px/s^2 pulling a lifted ball back down
-  ballRadius: 7.2,
+  ballRadius: 10.5,
 };

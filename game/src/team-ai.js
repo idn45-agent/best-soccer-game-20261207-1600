@@ -62,6 +62,25 @@ export function supportRunTarget(state, runner) {
   };
 }
 
+// The support runner to highlight: the team-mate sprinting into space
+// for the side in possession — the AI's chosen runner while a carrier
+// dribbles, or the furthest-forward free team-mate while a pass travels.
+// Render draws the cue; the AI's movement already sends this player.
+export function supportRunnerFor(state) {
+  const ball = state.ball;
+  const anchor = ball.owner || ball.intended;
+  if (!anchor) return null;
+  const team = TEAMS[anchor.teamId];
+  const dir = team.attacksRight ? 1 : -1;
+  let best = null, bestScore = -Infinity;
+  for (const p of state.teams[anchor.teamId].players) {
+    if (p === ball.owner || p === ball.intended || p.role === 'GK') continue;
+    const score = (p.x - ball.x) * dir + (p.role === 'FW' ? 40 : 0);
+    if (score > bestScore) { bestScore = score; best = p; }
+  }
+  return best;
+}
+
 // Pick the pass receiver: score every team-mate by alignment with the
 // passer's aim (or facing), openness, and forward progress, then take the
 // best. Used by the human's pass button and by AI carriers alike.
