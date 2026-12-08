@@ -22,6 +22,35 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+/** This entry's title: TIDEBREAKER, a 5v5 soccer game built for best-soccer-game-20261207-1600. */
+const ENTRY_TITLE = 'TIDEBREAKER';
+
+/**
+ * The four screenshots this entry hands in, in dossier order: the cover (title screen with the full
+ * pitch, both goals and the scoreboard), open play, a goal moment, and the full-time screen. The
+ * judge reads them as the game's proof, so a missing one is a broken entry, not a cosmetic gap.
+ */
+const REQUIRED_SCREENSHOTS = ['1-cover.jpg', '2-play.jpg', '3-goal.jpg', '4-fulltime.jpg'] as const;
+
+/**
+ * Preflight for the hand-in: every required screenshot must sit beside this file under
+ * screenshots/ before anything is copied or the dossier is built. Throws naming each missing
+ * file, so a local run fails loudly here instead of handing the scorer an entry whose cover or
+ * proof shots are absent.
+ */
+function preflightScreenshots(): void {
+  const shotsDir = join(here, 'screenshots');
+  const missing = REQUIRED_SCREENSHOTS.filter((name) => !existsSync(join(shotsDir, name)));
+  if (missing.length > 0) {
+    throw new Error(
+      `${ENTRY_TITLE}: missing required screenshot${missing.length === 1 ? '' : 's'} under screenshots/: ${missing.join(', ')} ` +
+        `(expected all of: ${REQUIRED_SCREENSHOTS.join(', ')})`,
+    );
+  }
+}
+
+preflightScreenshots();
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
